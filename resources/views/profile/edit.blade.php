@@ -20,10 +20,9 @@
             </div>
         </div>
 
-        <div class="rounded-2xl bg-white p-5 shadow-soft ring-1 ring-slate-200/70">
-            <div class="max-w-xl">
-                @include('profile.partials.delete-user-form')
-            </div>
-        </div>
+        <p class="rounded-2xl border border-slate-200 bg-white p-5 text-xs leading-relaxed text-slate-500 shadow-soft">
+            La suppression d'un compte est réservée à l'administration. Si vous quittez l'ENEAM
+            ou si vous constatez une erreur sur votre compte, adressez-vous au secrétariat ou à la bibliothèque.
+        </p>
     </div>
 </x-app-layout>

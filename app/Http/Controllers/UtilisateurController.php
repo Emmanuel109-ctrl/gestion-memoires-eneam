@@ -15,20 +15,27 @@ use Illuminate\View\View;
  * Gestion des comptes du personnel par l'administration.
  *
  * Les comptes étudiants ne sont pas créés ici : ils s'activent eux-mêmes
- * depuis l'annuaire ENEAM. Cette interface ne concerne que les rôles
- * `admin` et `bibliothecaire`.
+ * depuis l'annuaire ENEAM. L'administration peut toutefois les consulter
+ * et supprimer ceux qui n'ont encore déposé aucun mémoire.
  */
 class UtilisateurController extends Controller
 {
     public function index(): View
     {
+        $etudiants = User::query()
+            ->where('role', 'etudiant')
+            ->withCount('memoires')
+            ->orderBy('name')
+            ->get();
+
         return view('utilisateurs.index', [
             'personnel' => User::query()
                 ->whereIn('role', ['admin', 'bibliothecaire'])
                 ->orderBy('role')
                 ->orderBy('name')
                 ->get(),
-            'nbEtudiants' => User::query()->where('role', 'etudiant')->count(),
+            'etudiants' => $etudiants,
+            'nbEtudiants' => $etudiants->count(),
         ]);
     }
 
@@ -98,5 +105,44 @@ class UtilisateurController extends Controller
                 ? 'Le compte de '.$utilisateur->name.' a été réactivé.'
                 : 'Le compte de '.$utilisateur->name.' a été désactivé.'
         );
+    }
+
+    /**
+     * Supprime définitivement un compte.
+     *
+     * Réservé à l'administration : un utilisateur ne peut jamais supprimer
+     * son propre compte. Les comptes liés à des travaux (mémoires déposés
+     * ou validations) sont conservés pour préserver la traçabilité.
+     */
+    public function destroy(Request $request, User $utilisateur): RedirectResponse
+    {
+        if ((int) $utilisateur->id === (int) $request->user()->id) {
+            return back()->with('error', 'Vous ne pouvez pas supprimer votre propre compte.');
+        }
+
+        if ($utilisateur->isAdmin()) {
+            $autreAdminActif = User::query()
+                ->where('role', 'admin')
+                ->where('actif', true)
+                ->whereKeyNot($utilisateur->id)
+                ->exists();
+
+            if (! $autreAdminActif) {
+                return back()->with('error', 'Le dernier administrateur actif ne peut pas être supprimé.');
+            }
+        }
+
+        if ($utilisateur->validations()->exists()) {
+            return back()->with('error', 'Ce compte a validé des mémoires : désactivez-le pour conserver l\'historique.');
+        }
+
+        if ($utilisateur->memoires()->exists()) {
+            return back()->with('error', 'Ce compte a déposé des mémoires : il ne peut pas être supprimé.');
+        }
+
+        $nom = $utilisateur->name;
+        $utilisateur->delete();
+
+        return back()->with('success', 'Le compte de '.$nom.' a été supprimé.');
     }
 }

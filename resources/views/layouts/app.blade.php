@@ -141,7 +141,7 @@
                             @if (Route::has('users.index'))
                                 <a href="{{ route('users.index') }}"
                                    class="flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition {{ request()->routeIs('users.*') ? 'bg-eneam-800 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}">
-                                    <x-nav-icon name="users" /> Comptes du personnel
+                                    <x-nav-icon name="users" /> Comptes et accès
                                 </a>
                             @endif
                             @if (Route::has('validations.historique'))

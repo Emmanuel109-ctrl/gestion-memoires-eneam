@@ -2,8 +2,8 @@
     <x-slot name="header">
         <div>
             <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-eneam-700">Administration</p>
-            <h1 class="text-base font-semibold text-slate-900">Comptes du personnel</h1>
-            <p class="text-xs text-slate-500">Créer, activer ou désactiver les comptes de l'administration et de la bibliothèque.</p>
+            <h1 class="text-base font-semibold text-slate-900">Comptes et accès</h1>
+            <p class="text-xs text-slate-500">Gérer le personnel, consulter les étudiants activés et supprimer un compte si nécessaire.</p>
         </div>
     </x-slot>
 
@@ -78,10 +78,71 @@
                                                 @csrf
                                                 @method('PATCH')
                                                 <button type="submit"
-                                                        class="font-semibold {{ $membre->actif ? 'text-rose-600 hover:text-rose-800' : 'text-emerald-600 hover:text-emerald-800' }}">
+                                                        class="font-semibold {{ $membre->actif ? 'text-amber-600 hover:text-amber-800' : 'text-emerald-600 hover:text-emerald-800' }}">
                                                     {{ $membre->actif ? 'Désactiver' : 'Réactiver' }}
                                                 </button>
                                             </form>
+
+                                            <form method="POST" action="{{ route('users.destroy', $membre) }}" class="ml-3 inline"
+                                                  onsubmit="return confirm('Supprimer définitivement ce compte ? Cette action est irréversible.');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="font-semibold text-rose-600 hover:text-rose-800">
+                                                    Supprimer
+                                                </button>
+                                            </form>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </section>
+
+        <section class="overflow-hidden rounded-2xl bg-white shadow-soft ring-1 ring-slate-200/70">
+            <div class="border-b border-slate-100 px-5 py-4">
+                <h2 class="text-sm font-semibold text-slate-900">Étudiants activés</h2>
+                <p class="text-xs text-slate-500">
+                    Comptes créés lors de la première connexion. Un compte ayant déposé un mémoire est conservé
+                    pour préserver l'attribution du travail ; il ne peut pas être supprimé.
+                </p>
+            </div>
+
+            @if ($etudiants->isEmpty())
+                <p class="px-5 py-10 text-center text-sm text-slate-500">Aucun compte étudiant activé.</p>
+            @else
+                <div class="max-h-[26rem] overflow-y-auto">
+                    <table class="min-w-full divide-y divide-slate-100 text-sm">
+                        <thead class="sticky top-0 bg-slate-50 text-left text-xs uppercase tracking-wider text-slate-500">
+                            <tr>
+                                <th class="px-5 py-3 font-semibold">Nom</th>
+                                <th class="px-5 py-3 font-semibold">Matricule</th>
+                                <th class="px-5 py-3 font-semibold">E-mail</th>
+                                <th class="px-5 py-3 font-semibold">Mémoires</th>
+                                <th class="px-5 py-3 text-right font-semibold">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            @foreach ($etudiants as $etudiant)
+                                <tr>
+                                    <td class="px-5 py-3 font-medium text-slate-800">{{ $etudiant->name }}</td>
+                                    <td class="px-5 py-3 font-mono text-xs text-slate-600">{{ $etudiant->matricule ?: '—' }}</td>
+                                    <td class="px-5 py-3 text-slate-600">{{ $etudiant->email }}</td>
+                                    <td class="px-5 py-3 text-slate-600">{{ $etudiant->memoires_count }}</td>
+                                    <td class="px-5 py-3 text-right">
+                                        @if ($etudiant->memoires_count === 0)
+                                            <form method="POST" action="{{ route('users.destroy', $etudiant) }}" class="inline"
+                                                  onsubmit="return confirm('Supprimer définitivement ce compte étudiant ? Cette action est irréversible.');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="font-semibold text-rose-600 hover:text-rose-800">
+                                                    Supprimer
+                                                </button>
+                                            </form>
+                                        @else
+                                            <span class="text-xs text-slate-400" title="Le mémoire déposé doit conserver son auteur">Conservé</span>
                                         @endif
                                     </td>
                                 </tr>
@@ -95,8 +156,10 @@
         <div class="rounded-2xl border border-slate-200 bg-white p-5 text-xs leading-relaxed text-slate-500 shadow-soft">
             <p class="font-semibold text-slate-700">Règles de sécurité appliquées</p>
             <ul class="mt-2 list-disc space-y-1 pl-5">
-                <li>Un administrateur ne peut pas désactiver son propre compte.</li>
-                <li>Le dernier administrateur actif ne peut pas être désactivé.</li>
+                <li>Aucun utilisateur ne peut supprimer son propre compte : cette action est réservée à l'administration.</li>
+                <li>Un administrateur ne peut pas désactiver ni supprimer son propre compte.</li>
+                <li>Le dernier administrateur actif ne peut être ni désactivé ni supprimé.</li>
+                <li>Un compte ayant déposé un mémoire ou validé des dossiers est conservé pour la traçabilité ; il peut être désactivé.</li>
                 <li>Un compte désactivé est immédiatement déconnecté, même si une session est ouverte.</li>
             </ul>
         </div>

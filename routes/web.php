@@ -65,6 +65,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/utilisateurs/nouveau', [UtilisateurController::class, 'create'])->name('users.create');
     Route::post('/utilisateurs', [UtilisateurController::class, 'store'])->name('users.store');
     Route::patch('/utilisateurs/{utilisateur}/statut', [UtilisateurController::class, 'toggle'])->name('users.toggle');
+    Route::delete('/utilisateurs/{utilisateur}', [UtilisateurController::class, 'destroy'])->name('users.destroy');
 });
 
 Route::middleware(['auth', 'role:admin,bibliothecaire'])->group(function () {
@@ -76,7 +77,6 @@ Route::middleware(['auth', 'role:admin,bibliothecaire'])->group(function () {
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
 require __DIR__.'/auth.php';
