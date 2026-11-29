@@ -35,15 +35,16 @@ class DashboardController extends Controller
             ->limit(6)
             ->get();
 
-        $repartition = $this->repartitionParStatut();
+        $repartition = $this->repartitionAvecArchivesANumeriser();
         $nbMemoires = Memoire::count();
         $nbValides = (int) ($repartition['valide'] ?? 0);
+        $nbANumeriser = (int) ($repartition['a_numeriser'] ?? 0);
 
-        // Usage réel du fonds : lectures et téléchargements journalisés.
-        $nbConsultations = HistoriqueLecture::count();
+        $lectures = HistoriqueLecture::query()->where('type', 'lecture');
+        $nbConsultations = (clone $lectures)->count();
         $nbTelechargements = HistoriqueLecture::where('type', 'telechargement')->count();
 
-        $topConsultes = HistoriqueLecture::query()
+        $topConsultes = (clone $lectures)
             ->select('memoire_id', DB::raw('COUNT(*) as total'))
             ->with('memoire:id,titre,filiere_id')
             ->groupBy('memoire_id')
@@ -64,7 +65,10 @@ class DashboardController extends Controller
             'nbFilieres' => Filiere::count(),
             'nbAnnees' => AnneeAcademique::count(),
             'nbMemoires' => $nbMemoires,
-            'nbEnAttente' => (int) (($repartition['soumis'] ?? 0) + ($repartition['en_verification'] ?? 0)),
+            'nbEnAttente' => Memoire::whereIn('statut', ['soumis', 'en_verification'])
+                ->whereNotNull('fichier_pdf')
+                ->count(),
+            'nbANumeriser' => $nbANumeriser,
             'nbValides' => $nbValides,
             'nbACorriger' => (int) ($repartition['a_corriger'] ?? 0),
             'nbUtilisateurs' => User::where('actif', true)->count(),
@@ -85,13 +89,17 @@ class DashboardController extends Controller
     {
         $file = Memoire::with(['filiere', 'annee', 'etudiant'])
             ->whereIn('statut', ['soumis', 'en_verification'])
+            ->whereNotNull('fichier_pdf')
             ->orderBy('date_depot')
             ->limit(8)
             ->get();
 
-        $repartition = $this->repartitionParStatut();
+        $repartition = $this->repartitionAvecArchivesANumeriser();
+        $nbANumeriser = (int) ($repartition['a_numeriser'] ?? 0);
 
-        $plusAncien = Memoire::whereIn('statut', ['soumis', 'en_verification'])->min('date_depot');
+        $plusAncien = Memoire::whereIn('statut', ['soumis', 'en_verification'])
+            ->whereNotNull('fichier_pdf')
+            ->min('date_depot');
         $joursFile = $plusAncien !== null
             ? max(0, (int) \Illuminate\Support\Carbon::parse($plusAncien)->diffInDays(now()))
             : null;
@@ -102,7 +110,10 @@ class DashboardController extends Controller
 
         return view('dashboard.bibliothecaire', [
             'nbTotal' => Memoire::count(),
-            'nbEnAttente' => Memoire::whereIn('statut', ['soumis', 'en_verification'])->count(),
+            'nbEnAttente' => Memoire::whereIn('statut', ['soumis', 'en_verification'])
+                ->whereNotNull('fichier_pdf')
+                ->count(),
+            'nbANumeriser' => $nbANumeriser,
             'nbACorriger' => (int) ($repartition['a_corriger'] ?? 0),
             'nbValides' => (int) ($repartition['valide'] ?? 0),
             'nbRejetes' => (int) ($repartition['rejete'] ?? 0),
@@ -165,6 +176,22 @@ class DashboardController extends Controller
             ->select('statut', DB::raw('COUNT(*) as total'))
             ->groupBy('statut')
             ->pluck('total', 'statut');
+    }
+
+    private function repartitionAvecArchivesANumeriser()
+    {
+        $repartition = $this->repartitionParStatut();
+        $aNumeriser = Memoire::where('admin_depose', true)
+            ->whereNull('fichier_pdf')
+            ->count();
+
+        $repartition->put(
+            'soumis',
+            max(0, (int) ($repartition['soumis'] ?? 0) - $aNumeriser)
+        );
+        $repartition->put('a_numeriser', $aNumeriser);
+
+        return $repartition;
     }
 
     /**

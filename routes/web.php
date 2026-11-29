@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AnneeAcademiqueController;
+use App\Http\Controllers\ArchiveMemoireController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FavoriController;
 use App\Http\Controllers\HomeController;
@@ -43,6 +44,11 @@ Route::middleware(['auth', 'role:etudiant'])->group(function () {
 
 Route::middleware(['auth', 'role:admin,bibliothecaire'])->group(function () {
     Route::get('/gestion/memoires', [MemoireController::class, 'gestion'])->name('memoires.index');
+    Route::get('/archives/memoires', [ArchiveMemoireController::class, 'index'])->name('archives.index');
+    Route::get('/archives/memoires/nouveau', [ArchiveMemoireController::class, 'create'])->name('archives.create');
+    Route::post('/archives/memoires', [ArchiveMemoireController::class, 'store'])->name('archives.store');
+    Route::get('/archives/memoires/{memoire}/numeriser', [ArchiveMemoireController::class, 'edit'])->name('archives.edit');
+    Route::put('/archives/memoires/{memoire}/document', [ArchiveMemoireController::class, 'joindrePdf'])->name('archives.document');
 });
 
 Route::get('/catalogue/{memoire}', [MemoireController::class, 'show'])->name('catalogue.show');

@@ -21,6 +21,17 @@ class ProfileTest extends TestCase
         $response->assertOk();
     }
 
+    public function test_bibliothecaire_is_directed_to_administration_for_account_corrections(): void
+    {
+        $user = User::factory()->bibliothecaire()->create();
+
+        $this->actingAs($user)
+            ->get('/profile')
+            ->assertOk()
+            ->assertSee("adressez-vous à un administrateur", false)
+            ->assertDontSee('adressez-vous à la bibliothèque ou au secrétariat', false);
+    }
+
     public function test_profile_information_can_be_updated(): void
     {
         $user = User::factory()->create();

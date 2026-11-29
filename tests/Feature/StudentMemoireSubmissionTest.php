@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\AnneeAcademique;
+use App\Models\EtudiantEneam;
 use App\Models\Filiere;
 use App\Models\Memoire;
 use App\Models\User;
@@ -25,10 +26,17 @@ class StudentMemoireSubmissionTest extends TestCase
 
     public function test_student_can_submit_a_private_pdf_for_review(): void
     {
-        $student = User::factory()->create(['role' => 'etudiant']);
+        $student = User::factory()->create(['role' => 'etudiant', 'matricule' => '20240001']);
         $filiere = Filiere::create([
             'nom' => 'Informatique de gestion',
             'code' => 'INFO',
+        ]);
+        EtudiantEneam::create([
+            'matricule' => '20240001',
+            'nom' => $student->name,
+            'email' => $student->email,
+            'filiere' => $filiere->nom,
+            'actif' => true,
         ]);
         $annee = AnneeAcademique::create([
             'libelle' => '2026-2027',
@@ -39,6 +47,7 @@ class StudentMemoireSubmissionTest extends TestCase
 
         $response = $this->actingAs($student)->post(route('memoires.store'), [
             'titre' => 'Étude des systèmes numériques',
+            'auteur_nom' => 'Awa Exemple ; Kossi Exemple',
             'resume' => 'Résumé de démonstration',
             'mots_cles' => 'numérique, systèmes',
             'type_diplome' => 'Licence',
@@ -52,6 +61,11 @@ class StudentMemoireSubmissionTest extends TestCase
 
         $this->assertSame('soumis', $memoire->statut);
         $this->assertSame($student->id, $memoire->etudiant_id);
+        $this->assertSame('Awa Exemple ; Kossi Exemple', $memoire->auteur_nom);
+        $this->actingAs($student)
+            ->get(route('catalogue.show', $memoire))
+            ->assertOk()
+            ->assertSee('Awa Exemple ; Kossi Exemple');
         $this->assertDatabaseHas('versions_memoires', [
             'memoire_id' => $memoire->id,
             'numero_version' => 1,
@@ -65,7 +79,7 @@ class StudentMemoireSubmissionTest extends TestCase
 
     public function test_student_can_resubmit_a_corrected_pdf_and_keep_the_previous_version(): void
     {
-        $student = User::factory()->create(['role' => 'etudiant']);
+        $student = User::factory()->create(['role' => 'etudiant', 'matricule' => '20240002']);
         $filiere = Filiere::create(['nom' => 'Assurance', 'code' => 'ASS']);
         $annee = AnneeAcademique::create([
             'libelle' => '2026-2027',
@@ -147,6 +161,39 @@ class StudentMemoireSubmissionTest extends TestCase
             ->assertSessionHasErrors('annee_id');
 
         $this->assertDatabaseMissing('memoires', ['titre' => 'Mémoire hors période']);
+    }
+
+    public function test_student_cannot_submit_under_a_different_directory_track(): void
+    {
+        $student = User::factory()->create(['role' => 'etudiant', 'matricule' => '20240002']);
+        $filiere = Filiere::create(['nom' => 'Assurance', 'code' => 'ASS']);
+        $autreFiliere = Filiere::create(['nom' => 'Informatique de gestion', 'code' => 'INFO']);
+        EtudiantEneam::create([
+            'matricule' => '20240002',
+            'nom' => $student->name,
+            'email' => $student->email,
+            'filiere' => $filiere->nom,
+            'actif' => true,
+        ]);
+        $annee = AnneeAcademique::create([
+            'libelle' => '2026-2027',
+            'date_debut' => '2026-10-01',
+            'date_fin' => '2027-07-31',
+            'active' => true,
+        ]);
+
+        $this->actingAs($student)
+            ->post(route('memoires.store'), [
+                'titre' => 'Mémoire dans une autre filière',
+                'auteur_nom' => $student->name,
+                'type_diplome' => 'Licence',
+                'filiere_id' => $autreFiliere->id,
+                'annee_id' => $annee->id,
+                'fichier' => UploadedFile::fake()->createWithContent('memoire.pdf', "%PDF-1.4\ncontenu"),
+            ])
+            ->assertSessionHasErrors('filiere_id');
+
+        $this->assertDatabaseMissing('memoires', ['titre' => 'Mémoire dans une autre filière']);
     }
 
     public function test_student_cannot_access_staff_memory_management(): void

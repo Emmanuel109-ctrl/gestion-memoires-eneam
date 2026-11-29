@@ -6,6 +6,7 @@ use App\Models\AnneeAcademique;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class AnneeAcademiqueController extends Controller
@@ -23,10 +24,22 @@ class AnneeAcademiqueController extends Controller
     {
         $validated = $request->validate([
             'libelle' => ['required', 'string', 'max:20', 'unique:annees_academiques,libelle'],
-            'date_debut' => ['required', 'date'],
-            'date_fin' => ['required', 'date', 'after:date_debut'],
+            'date_debut' => ['required', 'date_format:Y-m-d'],
+            'date_fin' => ['required', 'date_format:Y-m-d', 'after:date_debut'],
             'active' => ['sometimes', 'boolean'],
         ]);
+
+        $periodeExistante = AnneeAcademique::query()
+            ->where('date_debut', '<=', $validated['date_fin'])
+            ->where('date_fin', '>=', $validated['date_debut'])
+            ->exists();
+
+        if ($periodeExistante) {
+            throw ValidationException::withMessages([
+                'date_debut' => 'Cette période chevauche une année académique déjà enregistrée.',
+            ]);
+        }
+
         $requestedActive = $request->boolean('active');
 
         DB::transaction(function () use ($validated, $requestedActive): void {

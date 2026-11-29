@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\EtudiantEneam;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -75,6 +76,27 @@ CSV);
         ])->assertSuccessful();
 
         $this->assertDatabaseCount('etudiants_eneam', 0);
+    }
+
+    public function test_roster_email_change_is_reported_without_changing_the_existing_account(): void
+    {
+        User::factory()->create([
+            'matricule' => '20240001',
+            'email' => 'ancienne.adresse@eneam.bj',
+        ]);
+        $csv = $this->ecrireCsv(<<<'CSV'
+matricule;nom;email;filiere;promotion;actif
+20240001;Awa HOUNKPE;awa.nouvelle@eneam.bj;Informatique de Gestion;2025-2026;1
+CSV);
+
+        $this->artisan('eneam:importer-etudiants', ['fichier' => $csv])
+            ->assertSuccessful()
+            ->expectsOutputToContain("l'e-mail de l'annuaire diffère");
+
+        $this->assertDatabaseHas('users', [
+            'matricule' => '20240001',
+            'email' => 'ancienne.adresse@eneam.bj',
+        ]);
     }
 
     public function test_invalid_rows_are_reported_and_skipped(): void

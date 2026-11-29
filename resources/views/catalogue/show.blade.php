@@ -123,7 +123,7 @@
 
                 {{-- Panneau d'accès --}}
                 <div class="mt-8 rounded-2xl border border-eneam-200 bg-eneam-50/70 p-5">
-                    @if ($peutLire)
+                    @if ($peutLire && $pdfDisponible)
                         <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-eneam-700">Accès autorisé</p>
                         <h2 class="mt-1 text-base font-semibold text-slate-900">Consulter le mémoire</h2>
                         <p class="mt-1 text-xs leading-relaxed text-slate-600">
@@ -154,6 +154,12 @@
                                 Ouvrir dans un onglet
                             </a>
                         </div>
+                    @elseif ($peutLire)
+                        <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-amber-700">PDF indisponible</p>
+                        <h2 class="mt-1 text-base font-semibold text-slate-900">La notice existe, mais le document n’est pas disponible</h2>
+                        <p class="mt-1 text-xs leading-relaxed text-slate-600">
+                            Contactez la bibliothèque pour signaler l’absence du fichier.
+                        </p>
                     @elseif (auth()->guest())
                         <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-eneam-700">Texte intégral réservé</p>
                         <h2 class="mt-1 text-base font-semibold text-slate-900">Connectez-vous avec votre compte ENEAM</h2>

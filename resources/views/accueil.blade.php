@@ -1,9 +1,18 @@
 <x-public-layout title="Accueil">
     {{-- Hero institutionnel --}}
     <section class="relative overflow-hidden bg-eneam-950 text-white">
-        <div class="pointer-events-none absolute inset-0 bg-gradient-to-br from-eneam-950 via-eneam-900 to-eneam-700"></div>
+        <img
+            src="{{ asset('images/etudiants-uniforme.jpg') }}"
+            alt=""
+            aria-hidden="true"
+            class="animate-eneam-kenburns absolute inset-0 h-full w-full object-cover object-[center_30%]"
+        >
         <div class="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-white/10 blur-3xl"></div>
         <div class="pointer-events-none absolute -bottom-40 -left-20 h-[28rem] w-[28rem] rounded-full bg-eneam-400/20 blur-3xl"></div>
+        <div
+            class="pointer-events-none absolute inset-0"
+            style="background: linear-gradient(110deg, rgba(15, 23, 42, 0.78) 0%, rgba(15, 23, 42, 0.66) 55%, rgba(15, 23, 42, 0.54) 100%);"
+        ></div>
 
         <div class="relative mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:px-8 lg:py-20">
             <div class="max-w-2xl">
@@ -52,7 +61,8 @@
             </div>
 
             <div class="relative hidden items-center lg:flex">
-                <div class="w-full rounded-3xl border border-white/15 bg-white/10 p-7 shadow-2xl shadow-eneam-950/20 backdrop-blur-sm xl:p-9">
+                <div class="w-full rounded-3xl border border-white/20 p-7 shadow-2xl shadow-eneam-950/30 backdrop-blur-sm xl:p-9"
+                     style="background-color: rgba(2, 6, 23, 0.64);">
                     <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 text-eneam-100 ring-1 ring-white/20">
                         <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 5.25A2.25 2.25 0 0 1 6.75 3h10.5A2.25 2.25 0 0 1 19.5 5.25v13.5A2.25 2.25 0 0 1 17.25 21H6.75A2.25 2.25 0 0 1 4.5 18.75V5.25Z" />
@@ -69,19 +79,19 @@
                     </p>
 
                     <div class="mt-6 grid grid-cols-2 gap-3">
-                        <div class="rounded-xl bg-white/10 p-4 ring-1 ring-white/10">
+                        <div class="rounded-xl p-4 ring-1 ring-white/15" style="background-color: rgba(15, 23, 42, 0.52);">
                             <p class="text-3xl font-semibold tracking-tight text-white">{{ $nbMemoires }}</p>
                             <p class="mt-1 text-[11px] font-medium uppercase tracking-[0.08em] text-eneam-100/80">Mémoires consultables</p>
                         </div>
-                        <div class="rounded-xl bg-white/10 p-4 ring-1 ring-white/10">
+                        <div class="rounded-xl p-4 ring-1 ring-white/15" style="background-color: rgba(15, 23, 42, 0.52);">
                             <p class="text-3xl font-semibold tracking-tight text-white">{{ $nbFilieres }}</p>
                             <p class="mt-1 text-[11px] font-medium uppercase tracking-[0.08em] text-eneam-100/80">Filières de l'école</p>
                         </div>
-                        <div class="rounded-xl bg-white/10 p-4 ring-1 ring-white/10">
+                        <div class="rounded-xl p-4 ring-1 ring-white/15" style="background-color: rgba(15, 23, 42, 0.52);">
                             <p class="text-3xl font-semibold tracking-tight text-white">{{ $nbAnnees }}</p>
                             <p class="mt-1 text-[11px] font-medium uppercase tracking-[0.08em] text-eneam-100/80">Promotions couvertes</p>
                         </div>
-                        <div class="rounded-xl bg-white/10 p-4 ring-1 ring-white/10">
+                        <div class="rounded-xl p-4 ring-1 ring-white/15" style="background-color: rgba(15, 23, 42, 0.52);">
                             <p class="text-3xl font-semibold tracking-tight text-white">{{ $nbAuteurs }}</p>
                             <p class="mt-1 text-[11px] font-medium uppercase tracking-[0.08em] text-eneam-100/80">Auteurs référencés</p>
                         </div>

@@ -30,7 +30,7 @@ class HomeController extends Controller
         $auteurs = (clone $base)
             ->whereNotNull('auteur_nom')
             ->pluck('auteur_nom')
-            ->flatMap(fn (string $noms) => preg_split('/\s+et\s+/u', $noms) ?: [])
+            ->flatMap(fn (string $noms) => preg_split('/\s*;\s*|\s+et\s+/iu', $noms) ?: [])
             ->map(fn (string $nom) => trim($nom))
             ->filter()
             ->unique()

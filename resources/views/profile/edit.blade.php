@@ -21,8 +21,13 @@
         </div>
 
         <p class="rounded-2xl border border-slate-200 bg-white p-5 text-xs leading-relaxed text-slate-500 shadow-soft">
-            La suppression d'un compte est réservée à l'administration. Si vous quittez l'ENEAM
-            ou si vous constatez une erreur sur votre compte, adressez-vous au secrétariat ou à la bibliothèque.
+            @if (auth()->user()->isBibliothecaire())
+                La gestion des comptes du personnel est réservée à l'administration. Pour corriger les informations de votre compte, adressez-vous à un administrateur.
+            @elseif (auth()->user()->isAdmin())
+                La gestion des comptes relève de l'administration. Pour toute assistance concernant votre propre compte, adressez-vous au responsable de la plateforme.
+            @else
+                La suppression d'un compte est réservée à l'administration. Pour corriger les informations de votre dossier étudiant ou signaler votre départ, adressez-vous à la bibliothèque ou au secrétariat.
+            @endif
         </p>
     </div>
 </x-app-layout>

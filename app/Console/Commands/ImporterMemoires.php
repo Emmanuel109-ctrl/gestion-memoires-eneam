@@ -35,7 +35,11 @@ class ImporterMemoires extends Command
         }
 
         if ($source === null && ! $this->option('sans-fichiers')) {
-            $this->components->warn('Aucun dossier source fourni : les notices seront créées sans copier les PDF.');
+            $this->components->warn('Aucun dossier source fourni : les lignes sans PDF seront ignorées.');
+        }
+
+        if ($this->option('sans-fichiers')) {
+            $this->components->warn('L’import exige un PDF disponible; les lignes ne seront pas importées avec --sans-fichiers.');
         }
 
         $resultat = $importateur->importer(

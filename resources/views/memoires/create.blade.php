@@ -23,6 +23,15 @@
                 <x-input-error :messages="$errors->get('titre')" class="mt-2" />
             </div>
 
+            <div>
+                <x-input-label for="auteur_nom" value="Auteur(s)" />
+                <x-text-input id="auteur_nom" name="auteur_nom" type="text" class="mt-1.5 block w-full"
+                              :value="old('auteur_nom', auth()->user()->name)" required maxlength="255"
+                              placeholder="Nom Prénom ; co-auteur" />
+                <p class="mt-1.5 text-xs text-slate-500">Indiquez les auteurs dans l’ordre souhaité, séparés par un point-virgule.</p>
+                <x-input-error :messages="$errors->get('auteur_nom')" class="mt-2" />
+            </div>
+
             <div class="grid gap-5 sm:grid-cols-3">
                 <div>
                     <x-input-label for="type_diplome" value="Diplôme préparé" />
@@ -35,7 +44,7 @@
                 <div>
                     <x-input-label for="filiere_id" value="Filière" />
                     <select id="filiere_id" name="filiere_id" required class="eneam-input mt-1.5">
-                        <option value="">Choisir une filière</option>
+                        <option value="">Filière de votre dossier étudiant</option>
                         @foreach ($filieres as $filiere)
                             <option value="{{ $filiere->id }}" @selected((string) old('filiere_id') === (string) $filiere->id)>
                                 {{ $filiere->nom }}
@@ -43,6 +52,9 @@
                         @endforeach
                     </select>
                     <x-input-error :messages="$errors->get('filiere_id')" class="mt-2" />
+                    @if ($filieres->isEmpty())
+                        <p class="mt-1.5 text-xs text-rose-700">La filière de votre dossier étudiant est absente ou non reconnue. Contactez la bibliothèque avant le dépôt.</p>
+                    @endif
                 </div>
 
                 <div>

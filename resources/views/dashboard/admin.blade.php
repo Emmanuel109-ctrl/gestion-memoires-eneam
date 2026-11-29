@@ -27,9 +27,10 @@
             </div>
         </div>
 
-        <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
             <x-stat-card label="Mémoires" :value="$nbMemoires" hint="Tous statuts confondus" icon="book" tone="eneam" />
             <x-stat-card label="En attente" :value="$nbEnAttente" hint="Soumis ou en vérification" icon="clock" tone="amber" />
+            <x-stat-card label="À numériser" :value="$nbANumeriser" hint="Archives sans PDF" icon="book" tone="eneam" />
             <x-stat-card label="Validés" :value="$nbValides" hint="Publiés au catalogue" icon="check" tone="emerald" />
             <x-stat-card label="Utilisateurs actifs" :value="$nbUtilisateurs" :hint="$nbEtudiants.' '.($nbEtudiants > 1 ? 'étudiants' : 'étudiant')" icon="users" tone="slate" />
         </section>
@@ -49,6 +50,7 @@
                         'soumis'          => ['Soumis', 'bg-slate-400'],
                         'en_verification' => ['En vérification', 'bg-amber-400'],
                         'a_corriger'      => ['À corriger', 'bg-orange-400'],
+                        'a_numeriser'     => ['À numériser', 'bg-amber-300'],
                         'valide'          => ['Validé', 'bg-emerald-500'],
                         'rejete'          => ['Rejeté', 'bg-rose-500'],
                     ];
@@ -175,8 +177,8 @@
                 </div>
 
                 <p class="mt-5 rounded-xl bg-slate-50 px-3 py-2.5 text-[11px] leading-relaxed text-slate-500 ring-1 ring-slate-100">
-                    Les consultations sont journalisées à chaque ouverture du texte intégral.
-                    Ce suivi permet de mesurer l'usage réel du fonds, pas seulement son volume.
+                    Les consultations excluent les téléchargements et sont comptées au plus une fois
+                    par personne et par mémoire sur 24 h.
                 </p>
             </section>
 
@@ -184,7 +186,7 @@
                 <div class="flex items-start justify-between gap-3">
                     <div>
                         <h2 class="text-sm font-semibold text-slate-900">Mémoires les plus consultés</h2>
-                        <p class="mt-1 text-xs text-slate-500">Classement par nombre d'accès au texte intégral</p>
+                        <p class="mt-1 text-xs text-slate-500">Classement par consultations, hors téléchargements</p>
                     </div>
                     @if (Route::has('memoires.index'))
                         <a href="{{ route('memoires.index') }}" class="text-xs font-semibold text-eneam-700 hover:text-eneam-900">Voir tout →</a>
@@ -260,7 +262,7 @@
                                     <td class="px-5 py-3">
                                         <p class="max-w-xs truncate font-medium text-slate-800">{{ $memoire->titre }}</p>
                                         <p class="text-xs text-slate-500">
-                                            {{ $memoire->etudiant?->name ?? $memoire->auteur_nom ?? 'Auteur non renseigné' }}
+                                            {{ $memoire->auteur_nom ?? $memoire->etudiant?->name ?? 'Auteur non renseigné' }}
                                         </p>
                                     </td>
                                     <td class="px-5 py-3 text-slate-600">{{ $memoire->filiere?->nom ?? '—' }}</td>

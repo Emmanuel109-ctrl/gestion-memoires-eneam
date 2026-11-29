@@ -77,6 +77,35 @@ class CataloguePublicTest extends TestCase
         ]);
     }
 
+    public function test_repeated_pdf_requests_count_as_one_read_within_24_hours(): void
+    {
+        $etudiant = User::factory()->create(['matricule' => '20240001']);
+        $memoire = $this->creerMemoire();
+
+        $this->actingAs($etudiant)
+            ->get(route('catalogue.lire', $memoire))
+            ->assertOk();
+        $this->get(route('catalogue.lire', $memoire))->assertOk();
+
+        $this->assertSame(1, $memoire->refresh()->vues);
+        $this->assertDatabaseCount('historiques_lecture', 1);
+    }
+
+    public function test_notice_explains_when_its_pdf_file_is_missing(): void
+    {
+        $etudiant = User::factory()->create();
+        $memoire = $this->creerMemoire();
+        Storage::disk('local')->delete($memoire->fichier_pdf);
+
+        $this->actingAs($etudiant)
+            ->get(route('catalogue.show', $memoire))
+            ->assertOk()
+            ->assertSee('La notice existe, mais le document n’est pas disponible')
+            ->assertDontSee('Lire en ligne');
+
+        $this->get(route('catalogue.lecteur', $memoire))->assertNotFound();
+    }
+
     public function test_student_cannot_read_a_restricted_memoir(): void
     {
         $etudiant = User::factory()->create(['matricule' => '20240001']);

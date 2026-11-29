@@ -132,6 +132,12 @@
                                     <x-nav-icon name="check" /> Vérification documentaire
                                 </a>
                             @endif
+                            @if (Route::has('archives.create'))
+                                <a href="{{ route('archives.index') }}"
+                                   class="flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition {{ request()->routeIs('archives.*') ? 'bg-eneam-800 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}">
+                                    <x-nav-icon name="upload" /> Anciens mémoires
+                                </a>
+                            @endif
                         </div>
                     @endif
 

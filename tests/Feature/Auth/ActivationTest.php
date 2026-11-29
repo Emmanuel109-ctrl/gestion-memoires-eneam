@@ -65,6 +65,15 @@ class ActivationTest extends TestCase
             'role' => 'etudiant',
             'actif' => true,
         ]);
+
+        $this->post('/logout')->assertRedirect('/');
+
+        $this->post('/login', [
+            'identifiant' => '20240001',
+            'password' => 'password',
+        ])->assertRedirect(route('dashboard', absolute: false));
+
+        $this->assertAuthenticated();
     }
 
     public function test_activation_is_refused_when_email_does_not_match_the_roster(): void
@@ -113,7 +122,8 @@ class ActivationTest extends TestCase
             'password' => 'password',
             'password_confirmation' => 'password',
             'attestation' => '1',
-        ])->assertRedirect(route('login'));
+        ])->assertRedirect(route('login'))
+            ->assertSessionHas('status', 'Un compte est déjà associé à ces informations. Le mot de passe saisi pendant cette tentative n’a pas été enregistré. Connectez-vous avec votre mot de passe existant ou utilisez « Mot de passe oublié ? ».');
     }
 
     public function test_activation_never_creates_a_staff_account(): void

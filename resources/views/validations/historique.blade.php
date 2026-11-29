@@ -83,7 +83,7 @@
                                                 {{ $validation->memoire->titre }}
                                             </a>
                                             <p class="mt-1 text-xs text-slate-500">
-                                                {{ $validation->memoire->etudiant?->name ?? $validation->memoire->auteur_nom ?? 'Auteur non renseigné' }}
+                                                {{ $validation->memoire->auteur_nom ?? $validation->memoire->etudiant?->name ?? 'Auteur non renseigné' }}
                                             </p>
                                         @else
                                             <span class="text-slate-500">Mémoire supprimé</span>

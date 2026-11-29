@@ -27,7 +27,7 @@ class MemoireController extends Controller
     {
         $filtres = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
-            'statut' => ['nullable', Rule::in(['soumis', 'en_verification', 'a_corriger', 'valide', 'rejete'])],
+            'statut' => ['nullable', Rule::in(['soumis', 'en_verification', 'a_corriger', 'valide', 'rejete', 'a_numeriser'])],
         ]);
 
         $requete = Memoire::query()->with(['filiere', 'annee', 'etudiant']);
@@ -42,7 +42,11 @@ class MemoireController extends Controller
         }
 
         if (! empty($filtres['statut'])) {
-            $requete->where('statut', $filtres['statut']);
+            if ($filtres['statut'] === 'a_numeriser') {
+                $requete->where('admin_depose', true)->whereNull('fichier_pdf');
+            } else {
+                $requete->where('statut', $filtres['statut']);
+            }
         }
 
         return view('memoires.index', [
@@ -62,10 +66,10 @@ class MemoireController extends Controller
         return view('memoires.miennes', compact('memoires'));
     }
 
-    public function creer(): View
+    public function creer(Request $request): View
     {
         return view('memoires.create', [
-            'filieres' => Filiere::orderBy('nom')->get(),
+            'filieres' => collect([$this->filiereAnnuaire($request->user())])->filter(),
             'annees' => AnneeAcademique::where('active', true)->orderByDesc('date_debut')->get(),
         ]);
     }
@@ -74,6 +78,7 @@ class MemoireController extends Controller
     {
         $donnees = $request->validate([
             'titre' => ['required', 'string', 'max:255'],
+            'auteur_nom' => ['required', 'string', 'max:255'],
             'resume' => ['nullable', 'string', 'max:10000'],
             'mots_cles' => ['nullable', 'string', 'max:1000'],
             'type_diplome' => ['required', Rule::in(['Licence', 'DECOGEF'])],
@@ -92,6 +97,14 @@ class MemoireController extends Controller
         }
 
         $etudiant = $request->user();
+        $filiereAnnuaire = $this->filiereAnnuaire($etudiant);
+
+        if ($filiereAnnuaire === null || (int) $donnees['filiere_id'] !== $filiereAnnuaire->id) {
+            throw ValidationException::withMessages([
+                'filiere_id' => 'La filière du dépôt doit correspondre à celle de votre dossier étudiant. Contactez la bibliothèque si elle est incorrecte.',
+            ]);
+        }
+
         $chemin = $fichier->storeAs('memoires/'.$etudiant->id, Str::uuid().'.pdf', 'local');
 
         if ($chemin === false) {
@@ -108,7 +121,7 @@ class MemoireController extends Controller
                 'statut' => 'soumis',
                 'confidentialite' => 'interne',
                 'etudiant_id' => $etudiant->id,
-                'auteur_nom' => $etudiant->name,
+                'auteur_nom' => $donnees['auteur_nom'],
                 'type_diplome' => $donnees['type_diplome'],
                 'filiere_id' => $donnees['filiere_id'],
                 'annee_id' => $donnees['annee_id'],
@@ -270,6 +283,7 @@ class MemoireController extends Controller
             'memoire' => $memoire,
             'peutLire' => $utilisateur !== null && $utilisateur->can('read', $memoire),
             'peutTelecharger' => $utilisateur !== null && $utilisateur->can('download', $memoire),
+            'pdfDisponible' => $memoire->pdfDisponible(),
             'estFavori' => $utilisateur !== null
                 && $utilisateur->favoris()->whereKey($memoire->id)->exists(),
         ]);
@@ -292,6 +306,7 @@ class MemoireController extends Controller
     public function lecteur(Memoire $memoire): View
     {
         $this->authorize('read', $memoire);
+        abort_unless($memoire->pdfDisponible(), 404, "Le fichier de ce mémoire n'est pas encore disponible.");
 
         $memoire->load(['filiere', 'annee']);
 
@@ -307,8 +322,7 @@ class MemoireController extends Controller
 
         $chemin = $this->chemin($memoire);
 
-        $this->journaliser($memoire, 'lecture');
-        $memoire->increment('vues');
+        $this->journaliserLecture($memoire);
 
         return response()
             ->file($chemin, ['Content-Type' => 'application/pdf'])
@@ -335,6 +349,10 @@ class MemoireController extends Controller
      */
     private function genererCouverture(Memoire $memoire, CouvertureService $couvertures): void
     {
+        if ($memoire->fichier_pdf === null) {
+            return;
+        }
+
         $pdf = Storage::disk('local')->path($memoire->fichier_pdf);
 
         if (! is_file($pdf)) {
@@ -363,12 +381,28 @@ class MemoireController extends Controller
     private function chemin(Memoire $memoire): string
     {
         abort_unless(
-            Storage::disk('local')->exists($memoire->fichier_pdf),
+            $memoire->pdfDisponible(),
             404,
             "Le fichier de ce mémoire n'est pas encore disponible."
         );
 
         return Storage::disk('local')->path($memoire->fichier_pdf);
+    }
+
+    private function filiereAnnuaire(User $etudiant): ?Filiere
+    {
+        $filiere = trim((string) $etudiant->etudiantEneam?->filiere);
+
+        if ($filiere === '') {
+            return null;
+        }
+
+        $valeur = mb_strtolower($filiere);
+
+        return Filiere::query()
+            ->whereRaw('LOWER(code) = ?', [$valeur])
+            ->orWhereRaw('LOWER(nom) = ?', [$valeur])
+            ->first();
     }
 
     private function nomFichier(Memoire $memoire): string
@@ -385,5 +419,39 @@ class MemoireController extends Controller
                 'type' => $type,
             ]);
         }
+    }
+
+    private function journaliserLecture(Memoire $memoire): void
+    {
+        $utilisateurId = auth()->id();
+
+        if ($utilisateurId === null) {
+            return;
+        }
+
+        DB::transaction(function () use ($memoire, $utilisateurId): void {
+            $memoireVerrouille = Memoire::query()
+                ->whereKey($memoire->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $lectureRecente = HistoriqueLecture::query()
+                ->where('user_id', $utilisateurId)
+                ->where('memoire_id', $memoire->id)
+                ->where('type', 'lecture')
+                ->where('created_at', '>=', now()->subDay())
+                ->exists();
+
+            if ($lectureRecente) {
+                return;
+            }
+
+            HistoriqueLecture::create([
+                'user_id' => $utilisateurId,
+                'memoire_id' => $memoire->id,
+                'type' => 'lecture',
+            ]);
+            $memoireVerrouille->increment('vues');
+        });
     }
 }

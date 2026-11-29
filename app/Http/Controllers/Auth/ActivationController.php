@@ -50,9 +50,10 @@ class ActivationController extends Controller
             ->exists();
 
         if ($compteExistant) {
-            return redirect()->route('login')->withErrors([
-                'identifiant' => 'Un compte est déjà associé à ces informations. Connectez-vous.',
-            ]);
+            return redirect()->route('login')->with(
+                'status',
+                'Un compte est déjà associé à ces informations. Le mot de passe saisi pendant cette tentative n’a pas été enregistré. Connectez-vous avec votre mot de passe existant ou utilisez « Mot de passe oublié ? ».'
+            );
         }
 
         $utilisateur = DB::transaction(function () use ($request, $etudiant): User {

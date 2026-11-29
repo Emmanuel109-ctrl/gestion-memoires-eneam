@@ -6,6 +6,14 @@
         </p>
     </div>
 
+    @if (config('mail.default') === 'log')
+        <div class="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-amber-900">
+            Cet environnement n’envoie pas encore les e-mails : le lien de réinitialisation est écrit dans
+            <code class="font-semibold">storage/logs/laravel.log</code>. Pour le recevoir dans votre boîte,
+            l’administrateur doit configurer un service d’envoi d’e-mails.
+        </div>
+    @endif
+
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
     <form method="POST" action="{{ route('password.email') }}" class="space-y-4">

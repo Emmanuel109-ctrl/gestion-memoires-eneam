@@ -20,7 +20,7 @@
                 <label for="statut" class="sr-only">Statut</label>
                 <select id="statut" name="statut" class="eneam-input">
                     <option value="">Tous les statuts</option>
-                    @foreach (['soumis' => 'Soumis', 'en_verification' => 'En vérification', 'a_corriger' => 'À corriger', 'valide' => 'Validé', 'rejete' => 'Rejeté'] as $statut => $libelle)
+                    @foreach (['a_numeriser' => 'À numériser', 'soumis' => 'Soumis', 'en_verification' => 'En vérification', 'a_corriger' => 'À corriger', 'valide' => 'Validé', 'rejete' => 'Rejeté'] as $statut => $libelle)
                         <option value="{{ $statut }}" @selected(($filtres['statut'] ?? '') === $statut)>{{ $libelle }}</option>
                     @endforeach
                 </select>
@@ -75,17 +75,25 @@
                                     <td class="max-w-sm px-5 py-3">
                                         <p class="truncate font-medium text-slate-800">{{ $memoire->titre }}</p>
                                         <p class="mt-0.5 truncate text-xs text-slate-500">
-                                            {{ $memoire->etudiant?->name ?? $memoire->auteur_nom ?? 'Auteur non renseigné' }}
+                                            {{ $memoire->auteur_nom ?? $memoire->etudiant?->name ?? 'Auteur non renseigné' }}
                                         </p>
                                     </td>
                                     <td class="px-5 py-3 text-xs text-slate-600">{{ $memoire->filiere?->nom ?? '—' }}</td>
                                     <td class="whitespace-nowrap px-5 py-3 text-xs text-slate-600">{{ $memoire->annee?->libelle ?? '—' }}</td>
-                                    <td class="whitespace-nowrap px-5 py-3"><x-status-badge :statut="$memoire->statut" /></td>
+                                    <td class="whitespace-nowrap px-5 py-3">
+                                        <x-status-badge :statut="$memoire->admin_depose && $memoire->fichier_pdf === null ? 'a_numeriser' : $memoire->statut" />
+                                    </td>
                                     <td class="whitespace-nowrap px-5 py-3 text-xs text-slate-600">{{ $memoire->date_depot?->translatedFormat('d/m/Y') ?? '—' }}</td>
                                     <td class="whitespace-nowrap px-5 py-3 text-right">
-                                        <a href="{{ route('catalogue.show', $memoire) }}" class="text-xs font-semibold text-eneam-700 hover:text-eneam-900">
-                                            Consulter →
-                                        </a>
+                                        @if ($memoire->admin_depose && $memoire->fichier_pdf === null)
+                                            <a href="{{ route('archives.edit', $memoire) }}" class="text-xs font-semibold text-eneam-700 hover:text-eneam-900">
+                                                Joindre le PDF →
+                                            </a>
+                                        @else
+                                            <a href="{{ route('catalogue.show', $memoire) }}" class="text-xs font-semibold text-eneam-700 hover:text-eneam-900">
+                                                Consulter →
+                                            </a>
+                                        @endif
                                     </td>
                                 </tr>
                             @endforeach

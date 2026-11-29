@@ -20,7 +20,7 @@
         </a>
     </div>
 
-    <form method="POST" action="{{ route('login') }}" class="space-y-5">
+    <form method="POST" action="{{ route('login') }}" class="space-y-5" autocomplete="off">
         @csrf
 
         <div>
@@ -29,10 +29,8 @@
                           class="mt-1.5 block w-full"
                           type="text"
                           name="identifiant"
-                          :value="old('identifiant')"
                           required
-                          autofocus
-                          autocomplete="username"
+                          autocomplete="off"
                           placeholder="Ex. 20240001 ou prenom.nom@eneam.bj" />
             <x-input-error :messages="$errors->get('identifiant')" class="mt-2" />
         </div>
@@ -51,7 +49,7 @@
                           type="password"
                           name="password"
                           required
-                          autocomplete="current-password"
+                          autocomplete="off"
                           placeholder="Votre mot de passe" />
             <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>

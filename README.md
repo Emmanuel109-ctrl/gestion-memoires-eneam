@@ -66,8 +66,33 @@ php artisan eneam:importer-memoires --dry-run --source="C:\chemin\vers\les\pdf"
 php artisan eneam:importer-memoires --source="C:\chemin\vers\les\pdf"
 ```
 
-L'import des mémoires copie les PDF dans `storage/app/private/memoires`, calcule
-leur empreinte SHA-256 et génère une page de garde dans `storage/app/private/couvertures`.
+L'import des mémoires exige un PDF source présent, lisible, analysable et contenant
+au moins une page : une simple extension `.pdf` ne suffit pas. Toute ligne sans PDF
+valide est ignorée et signalée. Les valeurs d'accès absentes deviennent « restreint » et
+sans téléchargement autorisé; les valeurs fournies mais invalides sont rejetées.
+Les dates doivent être au format `AAAA-MM-JJ`, `JJ/MM/AAAA` ou `JJ-MM-AAAA`.
+La colonne facultative `cote` contient la référence de classement stable du mémoire
+(par exemple `INFO-2025-001`). Elle est privilégiée pour retrouver une notice lors
+d'une mise à jour; sans cote, l'import utilise titre + filière + année et signale
+les correspondances ambiguës ou les doublons du manifeste.
+
+L'import copie les PDF dans `storage/app/private/memoires`, calcule leur empreinte
+SHA-256 et génère une page de garde dans `storage/app/private/couvertures`.
+
+### Ajout manuel des anciens mémoires
+
+Depuis le menu **Bibliothèque → Anciens mémoires**, le bibliothécaire ou l'administrateur
+ouvre son espace de gestion des archives et sélectionne **Ajouter un ancien mémoire**.
+La notice peut être enregistrée sans PDF : elle apparaît alors comme **À numériser**, reste
+non consultable et peut être complétée plus tard depuis cet espace. Dès qu'un PDF valide est
+joint, le mémoire entre dans la file habituelle de vérification et n'est publié qu'après une décision.
+
+Un PDF déjà disponible peut être téléversé directement. Pour un mémoire papier, le
+personnel peut utiliser le logiciel du scanner pour créer un PDF multipage, puis
+téléverser ce fichier dans l'application. L'application ne pilote pas directement le
+matériel du scanner. Le dépôt vérifie le contenu du PDF, limite sa taille à 40 Mo et
+conserve par défaut les accès au niveau restreint. Seules les années académiques déjà
+créées sont proposées; l'administration doit ajouter une année historique manquante.
 
 ## Comptes de démonstration
 
@@ -95,10 +120,14 @@ et l'e-mail `premiere.connexion@eneam.bj`, puis choisir un mot de passe.
 - Les comptes du personnel sont créés par l'administration.
 - Le champ `role` n'est pas mass-assignable : il est attribué explicitement côté serveur.
 - Une décision `a_corriger` ou `rejete` exige un motif.
+- Une décision `valide` exige la confirmation des deux contrôles documentaires.
 - Un étudiant retiré de l'annuaire (fiche inactive) ne peut plus se connecter.
+- Le dépôt utilise la filière reconnue dans l'annuaire; le formulaire permet de corriger les noms d'auteurs et d'ajouter des co-auteurs.
+- Les périodes académiques ne peuvent pas se chevaucher et la base n'autorise qu'une seule année active.
 - La page de garde est publique ; le PDF complet n'est jamais exposé directement.
 - Le texte intégral suit la confidentialité (`public`, `interne`, `restreint`) et l'embargo.
-- Toute lecture ou tout téléchargement authentifié est journalisé.
+- Les lectures authentifiées sont comptées au plus une fois par personne, par mémoire et par période glissante de 24 h; les téléchargements restent journalisés à chaque demande.
+- L'import de l'annuaire signale un changement d'e-mail associé à un compte sans modifier l'adresse de connexion.
 
 ## Tests
 

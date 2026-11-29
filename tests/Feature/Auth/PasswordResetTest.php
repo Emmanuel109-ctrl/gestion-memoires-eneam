@@ -14,9 +14,11 @@ class PasswordResetTest extends TestCase
 
     public function test_reset_password_link_screen_can_be_rendered(): void
     {
-        $response = $this->get('/forgot-password');
+        config(['mail.default' => 'log']);
 
-        $response->assertStatus(200);
+        $this->get('/forgot-password')
+            ->assertStatus(200)
+            ->assertSee('storage/logs/laravel.log');
     }
 
     public function test_reset_password_link_can_be_requested(): void

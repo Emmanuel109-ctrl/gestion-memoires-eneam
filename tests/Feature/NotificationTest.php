@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Models\EtudiantEneam;
 use App\Notifications\DecisionMemoireNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -50,7 +51,15 @@ class NotificationTest extends TestCase
 
     public function test_a_new_deposit_notifies_the_active_staff_only(): void
     {
-        $etudiant = User::factory()->create();
+        $etudiant = User::factory()->create(['matricule' => '20240001']);
+        $filiere = $this->creerFiliere();
+        EtudiantEneam::create([
+            'matricule' => '20240001',
+            'nom' => $etudiant->name,
+            'email' => $etudiant->email,
+            'filiere' => $filiere->nom,
+            'actif' => true,
+        ]);
         $admin = User::factory()->admin()->create();
         $bibliothecaire = User::factory()->bibliothecaire()->create();
         $inactif = User::factory()->bibliothecaire()->inactif()->create();
@@ -58,10 +67,11 @@ class NotificationTest extends TestCase
         $this->actingAs($etudiant)
             ->post(route('memoires.store'), [
                 'titre' => 'Mémoire de test notifié',
+                'auteur_nom' => $etudiant->name,
                 'resume' => 'Résumé de démonstration.',
                 'mots_cles' => 'test, notification',
                 'type_diplome' => 'Licence',
-                'filiere_id' => $this->creerFiliere()->id,
+                'filiere_id' => $filiere->id,
                 'annee_id' => $this->creerAnnee()->id,
                 'fichier' => UploadedFile::fake()->create('memoire.pdf', 120, 'application/pdf'),
             ])

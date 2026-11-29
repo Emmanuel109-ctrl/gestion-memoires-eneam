@@ -8,8 +8,9 @@
     </x-slot>
 
     <div class="space-y-6">
-        <section class="grid gap-4 sm:grid-cols-3">
+        <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <x-stat-card label="À vérifier" :value="$aVerifier" hint="En attente de contrôle" icon="clock" tone="amber" />
+            <x-stat-card label="À numériser" :value="$aNumeriser" hint="PDF à ajouter plus tard" icon="book" tone="eneam" />
             <x-stat-card label="Validés ce mois" :value="$validesCeMois" hint="Décisions enregistrées" icon="check" tone="emerald" />
             <x-stat-card label="Rejetés ce mois" :value="$rejetesCeMois" hint="Avec motif communiqué" icon="book" tone="rose" />
         </section>
@@ -46,7 +47,7 @@
                                         <p class="text-xs text-slate-500">{{ $memoire->annee?->libelle ?? 'Année non renseignée' }}</p>
                                     </td>
                                     <td class="px-5 py-3 text-slate-600">
-                                        {{ $memoire->etudiant?->name ?? $memoire->auteur_nom ?? '—' }}
+                                        {{ $memoire->auteur_nom ?? $memoire->etudiant?->name ?? '—' }}
                                     </td>
                                     <td class="px-5 py-3 text-slate-600">{{ $memoire->filiere?->code ?? '—' }}</td>
                                     <td class="whitespace-nowrap px-5 py-3 text-slate-600">

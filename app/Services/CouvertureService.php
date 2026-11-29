@@ -52,9 +52,11 @@ class CouvertureService
         // Couverture manquante (dépôt récent, import partiel) : on la génère
         // à la première demande plutôt que d'afficher un aperçu générique.
         if ($memoire->couverture === null) {
-            $pdf = str_replace('/', DIRECTORY_SEPARATOR, Storage::disk('local')->path($memoire->fichier_pdf));
+            $pdf = $memoire->fichier_pdf !== null
+                ? str_replace('/', DIRECTORY_SEPARATOR, Storage::disk('local')->path($memoire->fichier_pdf))
+                : null;
 
-            if (is_file($pdf)) {
+            if ($pdf !== null && is_file($pdf)) {
                 try {
                     $this->generer($memoire, $pdf);
                     $memoire->refresh();

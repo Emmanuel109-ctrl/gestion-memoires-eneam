@@ -17,7 +17,18 @@ class AuthenticationTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee("C'est votre première connexion ?", false)
             ->assertSee('Vous choisirez votre mot de passe pendant cette étape.', false)
-            ->assertSee('Activer mon compte étudiant');
+            ->assertSee('Activer mon compte étudiant')
+            ->assertSee('images/etudiants-uniforme.jpg')
+            ->assertSee('autocomplete="off"', false);
+    }
+
+    public function test_login_form_does_not_restore_a_previously_entered_identifier(): void
+    {
+        $this->withSession([
+            '_old_input' => ['identifiant' => 'previous@example.test'],
+        ])->get('/login')
+            ->assertOk()
+            ->assertDontSee('value="previous@example.test"', false);
     }
 
     public function test_users_can_authenticate_using_the_login_screen(): void

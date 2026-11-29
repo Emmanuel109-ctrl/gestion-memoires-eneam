@@ -9,9 +9,10 @@
 
     <div class="space-y-6">
         {{-- Indicateurs --}}
-        <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
             <x-stat-card label="Mémoires enregistrés" :value="$nbTotal" hint="Fonds documentaire" icon="book" tone="eneam" />
             <x-stat-card label="En attente" :value="$nbEnAttente" hint="Dossiers à traiter" icon="clock" tone="amber" />
+            <x-stat-card label="À numériser" :value="$nbANumeriser" hint="PDF à joindre" icon="book" tone="eneam" />
             <x-stat-card label="À corriger" :value="$nbACorriger" hint="Retour étudiant" icon="book" tone="rose" />
             <x-stat-card label="Validés" :value="$nbValides" hint="Consultables au catalogue" icon="check" tone="emerald" />
             <x-stat-card label="Rejetés" :value="$nbRejetes" hint="Non retenus" icon="book" tone="slate" />
@@ -73,6 +74,7 @@
                         'soumis'          => ['Soumis', 'bg-slate-400'],
                         'en_verification' => ['En vérification', 'bg-amber-400'],
                         'a_corriger'      => ['À corriger', 'bg-orange-400'],
+                        'a_numeriser'     => ['À numériser', 'bg-amber-300'],
                         'valide'          => ['Validés', 'bg-emerald-500'],
                         'rejete'          => ['Rejetés', 'bg-rose-500'],
                     ];
@@ -183,7 +185,7 @@
                                         <p class="text-xs text-slate-500">{{ $memoire->type_diplome ?? 'Mémoire' }}</p>
                                     </td>
                                     <td class="px-5 py-3">
-                                        <p class="text-slate-700">{{ $memoire->etudiant?->name ?? $memoire->auteur_nom ?? '—' }}</p>
+                                        <p class="text-slate-700">{{ $memoire->auteur_nom ?? $memoire->etudiant?->name ?? '—' }}</p>
                                         <p class="text-xs text-slate-500">{{ $memoire->etudiant?->matricule ?? '' }}</p>
                                     </td>
                                     <td class="px-5 py-3 text-slate-600">{{ $memoire->filiere?->nom ?? '—' }}</td>

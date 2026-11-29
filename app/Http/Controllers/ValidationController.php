@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -67,7 +68,7 @@ class ValidationController extends Controller
                     $ligne = [
                         $validation->date_decision?->format('Y-m-d H:i:s') ?? '',
                         $memoire?->titre ?? 'Mémoire supprimé',
-                        $memoire?->etudiant?->name ?? $memoire?->auteur_nom ?? '',
+                        $memoire?->auteur_nom ?? $memoire?->etudiant?->name ?? '',
                         $memoire?->filiere?->nom ?? '',
                         $memoire?->annee?->libelle ?? '',
                         $validation->statut,
@@ -95,6 +96,7 @@ class ValidationController extends Controller
     {
         $memoires = Memoire::with(['filiere', 'annee', 'etudiant'])
             ->whereIn('statut', ['soumis', 'en_verification'])
+            ->whereNotNull('fichier_pdf')
             ->orderBy('date_depot')
             ->paginate(10);
 
@@ -103,7 +105,10 @@ class ValidationController extends Controller
 
         return view('validations.index', [
             'memoires' => $memoires,
-            'aVerifier' => Memoire::whereIn('statut', ['soumis', 'en_verification'])->count(),
+            'aNumeriser' => Memoire::where('admin_depose', true)->whereNull('fichier_pdf')->count(),
+            'aVerifier' => Memoire::whereIn('statut', ['soumis', 'en_verification'])
+                ->whereNotNull('fichier_pdf')
+                ->count(),
             'validesCeMois' => Validation::where('statut', 'valide')
                 ->whereBetween('date_decision', [$debutDuMois, $finDuMois])
                 ->count(),
@@ -126,22 +131,36 @@ class ValidationController extends Controller
                 ->orderByDesc('date_decision')
                 ->orderByDesc('id'),
         ]);
-        $validation = $memoire->validations->first();
+        $pdfDisponible = $memoire->pdfDisponible();
 
-        return view('validations.show', compact('memoire', 'validation'));
+        return view('validations.show', compact('memoire', 'pdfDisponible'));
     }
 
     public function update(Request $request, Memoire $memoire): RedirectResponse
     {
         abort_unless(in_array($memoire->statut, ['soumis', 'en_verification'], true), 404);
 
+        if (! $memoire->pdfDisponible()) {
+            throw ValidationException::withMessages([
+                'fichier_pdf' => 'La décision est bloquée : le fichier PDF du mémoire est indisponible.',
+            ]);
+        }
+
+        $reglesConformite = $request->input('statut') === 'valide'
+            ? ['required', 'accepted']
+            : ['sometimes', 'boolean'];
+
         $validated = $request->validate([
             'statut' => ['required', Rule::in(['valide', 'a_corriger', 'rejete'])],
             'motif' => ['nullable', 'string', 'required_if:statut,a_corriger,rejete', 'max:5000'],
-            'conforme_version_papier' => ['sometimes', 'boolean'],
-            'format_conforme' => ['sometimes', 'boolean'],
+            'conforme_version_papier' => $reglesConformite,
+            'format_conforme' => $reglesConformite,
         ], [
             'motif.required_if' => 'Un commentaire est obligatoire pour demander une correction ou rejeter le mémoire.',
+            'conforme_version_papier.required' => 'La conformité de la version papier doit être confirmée pour valider le mémoire.',
+            'conforme_version_papier.accepted' => 'La version papier doit être déclarée conforme pour valider le mémoire.',
+            'format_conforme.required' => 'La conformité du format doit être confirmée pour valider le mémoire.',
+            'format_conforme.accepted' => 'Le format PDF doit être déclaré conforme pour valider le mémoire.',
         ]);
 
         DB::transaction(function () use ($memoire, $request, $validated): void {

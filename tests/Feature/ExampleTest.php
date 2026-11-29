@@ -21,6 +21,7 @@ class ExampleTest extends TestCase
         $response->assertSee('Comprendre les accès');
         $response->assertSee('Activer mon compte');
         $response->assertSee('Se connecter');
+        $response->assertSee('rgba(15, 23, 42, 0.78)', false);
     }
 
     public function test_homepage_counts_all_program_filieres_not_only_filieres_with_memoires(): void

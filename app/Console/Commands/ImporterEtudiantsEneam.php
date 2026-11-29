@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\EtudiantEneam;
+use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -45,6 +46,7 @@ class ImporterEtudiantsEneam extends Command
         $crees = 0;
         $misAJour = 0;
         $erreurs = [];
+        $avertissements = [];
         $matriculesVus = [];
         $emailsVus = [];
 
@@ -61,13 +63,13 @@ class ImporterEtudiantsEneam extends Command
                 }
 
                 if (isset($matriculesVus[$donnees['matricule']])) {
-                    $erreurs[] = "Ligne {$numero}: matricule {$donnees['matricule']} présent plusieurs fois.";
+                    $erreurs[] = 'Ligne '.($numero + 2).": matricule {$donnees['matricule']} présent plusieurs fois.";
 
                     continue;
                 }
 
                 if (isset($emailsVus[mb_strtolower($donnees['email'])])) {
-                    $erreurs[] = "Ligne {$numero}: e-mail {$donnees['email']} présent plusieurs fois.";
+                    $erreurs[] = 'Ligne '.($numero + 2).": e-mail {$donnees['email']} présent plusieurs fois.";
 
                     continue;
                 }
@@ -91,6 +93,12 @@ class ImporterEtudiantsEneam extends Command
                         'synced_at' => now(),
                     ])->save();
                     $misAJour++;
+                }
+
+                $compte = User::where('matricule', $donnees['matricule'])->first();
+
+                if ($compte !== null && mb_strtolower($compte->email) !== $donnees['email']) {
+                    $avertissements[] = "Ligne ".($numero + 2).": l'e-mail de l'annuaire diffère de celui du compte du matricule {$donnees['matricule']}; le compte n'a pas été modifié.";
                 }
             }
 
@@ -118,6 +126,10 @@ class ImporterEtudiantsEneam extends Command
 
         foreach ($erreurs as $erreur) {
             $this->components->warn($erreur);
+        }
+
+        foreach ($avertissements as $avertissement) {
+            $this->components->warn($avertissement);
         }
 
         if ($simulation) {

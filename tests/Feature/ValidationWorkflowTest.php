@@ -8,6 +8,7 @@ use App\Models\Memoire;
 use App\Models\User;
 use App\Models\Validation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ValidationWorkflowTest extends TestCase
@@ -28,7 +29,66 @@ class ValidationWorkflowTest extends TestCase
         $this->get(route('validations.show', $memoire))
             ->assertOk()
             ->assertSee('Contrôle de conformité')
+            ->assertSee(route('catalogue.lecteur', $memoire))
             ->assertSee('Commentaire / motif');
+    }
+
+    public function test_new_decision_form_does_not_reuse_the_previous_decision(): void
+    {
+        $bibliothecaire = User::factory()->bibliothecaire()->create();
+        $memoire = $this->createMemoire();
+        Validation::create([
+            'memoire_id' => $memoire->id,
+            'statut' => 'a_corriger',
+            'motif' => 'Ancien motif à ne pas reprendre.',
+            'conforme_version_papier' => true,
+            'format_conforme' => true,
+            'date_decision' => now(),
+        ]);
+
+        $contenu = $this->actingAs($bibliothecaire)
+            ->get(route('validations.show', $memoire))
+            ->assertOk()
+            ->assertSee('Ancien motif à ne pas reprendre.')
+            ->getContent();
+
+        $this->assertStringNotContainsString('name="statut" value="a_corriger" checked', $contenu);
+        $this->assertStringNotContainsString('name="conforme_version_papier" value="1" checked', $contenu);
+        $this->assertStringNotContainsString('name="format_conforme" value="1" checked', $contenu);
+        $this->assertStringNotContainsString('maxlength="5000">Ancien motif à ne pas reprendre.', $contenu);
+    }
+
+    public function test_validation_requires_both_compliance_checks_and_an_available_pdf(): void
+    {
+        $bibliothecaire = User::factory()->bibliothecaire()->create();
+        $memoire = $this->createMemoire();
+        $pdf = $memoire->fichier_pdf;
+        Storage::disk('local')->delete($pdf);
+
+        $this->actingAs($bibliothecaire)
+            ->get(route('validations.show', $memoire))
+            ->assertOk()
+            ->assertSee('Le fichier PDF n’est pas disponible.')
+            ->assertDontSee('Examiner le PDF dans le lecteur')
+            ->assertSee('disabled', false);
+
+        $this->actingAs($bibliothecaire)
+            ->patch(route('validations.update', $memoire), ['statut' => 'valide'])
+            ->assertSessionHasErrors('fichier_pdf');
+
+        Storage::disk('local')->put($pdf, '%PDF-1.4 test');
+
+        $this->actingAs($bibliothecaire)
+            ->patch(route('validations.update', $memoire), ['statut' => 'valide'])
+            ->assertSessionHasErrors(['conforme_version_papier', 'format_conforme']);
+
+        $this->actingAs($bibliothecaire)
+            ->patch(route('validations.update', $memoire), [
+                'statut' => 'valide',
+                'conforme_version_papier' => '1',
+                'format_conforme' => '1',
+            ])
+            ->assertRedirect(route('validations.index'));
     }
 
     public function test_bibliothecaire_can_record_a_decision_with_required_reason(): void
@@ -89,6 +149,8 @@ class ValidationWorkflowTest extends TestCase
         $this->actingAs($bibliothecaire)
             ->patch(route('validations.update', $memoire), [
                 'statut' => 'valide',
+                'conforme_version_papier' => '1',
+                'format_conforme' => '1',
             ])
             ->assertRedirect(route('validations.index'));
 
@@ -147,6 +209,9 @@ class ValidationWorkflowTest extends TestCase
             'date_fin' => '2027-07-31',
             'active' => true,
         ]);
+
+        Storage::fake('local');
+        Storage::disk('local')->put('memoires/test.pdf', '%PDF-1.4 test');
 
         return Memoire::create([
             'titre' => 'Mémoire de test',

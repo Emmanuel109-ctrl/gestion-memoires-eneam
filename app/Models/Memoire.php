@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 class Memoire extends Model
 {
@@ -83,6 +84,12 @@ class Memoire extends Model
     public function estValide(): bool
     {
         return $this->statut === 'valide';
+    }
+
+    public function pdfDisponible(): bool
+    {
+        return $this->fichier_pdf !== null
+            && Storage::disk('local')->exists($this->fichier_pdf);
     }
 
     public function estEnEmbargo(): bool
@@ -180,6 +187,10 @@ class Memoire extends Model
 
     public function libelleStatut(): string
     {
+        if ($this->admin_depose && $this->fichier_pdf === null) {
+            return 'À numériser';
+        }
+
         return match ($this->statut) {
             'soumis' => 'Soumis',
             'en_verification' => 'En vérification',
