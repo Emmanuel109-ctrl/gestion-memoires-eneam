@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\VersionMemoire;
 use App\Notifications\NouveauDepotNotification;
 use App\Services\CouvertureService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -151,6 +152,10 @@ class MemoireController extends Controller
         abort_unless($memoire->statut === 'a_corriger', 403, 'Ce mémoire ne nécessite pas de correction.');
 
         $donnees = $request->validate([
+            'memoire_id' => ['required', 'integer', Rule::in([$memoire->id])],
+            'titre' => ['required', 'string', 'max:255'],
+            'resume' => ['nullable', 'string', 'max:10000'],
+            'mots_cles' => ['nullable', 'string', 'max:1000'],
             'fichier' => ['required', 'file', 'mimes:pdf', 'max:40960'],
         ]);
 
@@ -173,7 +178,7 @@ class MemoireController extends Controller
             throw new \RuntimeException('Le fichier PDF corrigé n’a pas pu être enregistré.');
         }
 
-        $memoire = DB::transaction(function () use ($memoire, $chemin, $hash): Memoire {
+        $memoire = DB::transaction(function () use ($memoire, $donnees, $chemin, $hash): Memoire {
             $numeroVersion = (int) $memoire->versions()->max('numero_version') + 1;
 
             VersionMemoire::create([
@@ -183,6 +188,9 @@ class MemoireController extends Controller
             ]);
 
             $memoire->update([
+                'titre' => $donnees['titre'],
+                'resume' => $donnees['resume'] ?? null,
+                'mots_cles' => $donnees['mots_cles'] ?? null,
                 'fichier_pdf' => $chemin,
                 'fichier_hash' => $hash,
                 'statut' => 'soumis',
@@ -216,13 +224,18 @@ class MemoireController extends Controller
             ->where('statut', 'valide');
 
         if (($recherche = trim((string) ($filtres['q'] ?? ''))) !== '') {
-            $requete->where(function ($q) use ($recherche): void {
+            $requete->where(function (Builder $q) use ($recherche): void {
                 $motif = '%'.$recherche.'%';
 
-                $q->where('titre', 'like', $motif)
-                    ->orWhere('resume', 'like', $motif)
-                    ->orWhere('mots_cles', 'like', $motif)
-                    ->orWhere('auteur_nom', 'like', $motif);
+                if (in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+                    $q->whereFullText(['titre', 'resume', 'mots_cles'], $recherche);
+                } else {
+                    $q->where('titre', 'like', $motif)
+                        ->orWhere('resume', 'like', $motif)
+                        ->orWhere('mots_cles', 'like', $motif);
+                }
+
+                $q->orWhere('auteur_nom', 'like', $motif);
             });
         }
 
@@ -292,7 +305,7 @@ class MemoireController extends Controller
     /**
      * Page de garde publique : uniquement l'image, jamais le PDF complet.
      */
-    public function couverture(Memoire $memoire, \App\Services\CouvertureService $couvertures): Response
+    public function couverture(Memoire $memoire, CouvertureService $couvertures): Response
     {
         $this->authorize('view', $memoire);
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Memoire;
 use App\Models\Validation;
 use App\Notifications\DecisionMemoireNotification;
+use App\Services\DetecteurSimilitudeMemoire;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -118,7 +119,7 @@ class ValidationController extends Controller
         ]);
     }
 
-    public function show(Memoire $memoire): View
+    public function show(Memoire $memoire, DetecteurSimilitudeMemoire $detecteur): View
     {
         abort_unless(in_array($memoire->statut, ['soumis', 'en_verification'], true), 404);
 
@@ -132,8 +133,9 @@ class ValidationController extends Controller
                 ->orderByDesc('id'),
         ]);
         $pdfDisponible = $memoire->pdfDisponible();
+        $similitudes = $detecteur->trouver($memoire);
 
-        return view('validations.show', compact('memoire', 'pdfDisponible'));
+        return view('validations.show', compact('memoire', 'pdfDisponible', 'similitudes'));
     }
 
     public function update(Request $request, Memoire $memoire): RedirectResponse

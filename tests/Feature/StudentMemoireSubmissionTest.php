@@ -120,12 +120,19 @@ class StudentMemoireSubmissionTest extends TestCase
 
         $this->actingAs($student)
             ->post(route('memoires.resoumettre', $memoire), [
+                'memoire_id' => $memoire->id,
+                'titre' => 'Mémoire corrigé après vérification',
+                'resume' => 'Résumé actualisé après les corrections.',
+                'mots_cles' => 'correction, archive, étude',
                 'fichier' => UploadedFile::fake()->createWithContent('memoire-corrige.pdf', "%PDF-1.4\nversion corrigée"),
             ])
             ->assertRedirect(route('memoires.miennes'));
 
         $memoire->refresh();
         $this->assertSame('soumis', $memoire->statut);
+        $this->assertSame('Mémoire corrigé après vérification', $memoire->titre);
+        $this->assertSame('Résumé actualisé après les corrections.', $memoire->resume);
+        $this->assertSame('correction, archive, étude', $memoire->mots_cles);
         $this->assertDatabaseHas('versions_memoires', [
             'memoire_id' => $memoire->id,
             'numero_version' => 2,

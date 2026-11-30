@@ -80,7 +80,7 @@
 
                     <div class="mt-6 grid grid-cols-2 gap-3">
                         <div class="rounded-xl p-4 ring-1 ring-white/15" style="background-color: rgba(15, 23, 42, 0.52);">
-                            <p class="text-3xl font-semibold tracking-tight text-white">{{ $nbMemoires }}</p>
+                            <p class="text-3xl font-semibold tracking-tight text-white">{{ $nbMemoires }}+</p>
                             <p class="mt-1 text-[11px] font-medium uppercase tracking-[0.08em] text-eneam-100/80">Mémoires consultables</p>
                         </div>
                         <div class="rounded-xl p-4 ring-1 ring-white/15" style="background-color: rgba(15, 23, 42, 0.52);">

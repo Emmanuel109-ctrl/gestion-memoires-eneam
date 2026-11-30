@@ -17,13 +17,18 @@
 
         <div class="grid min-h-screen lg:h-screen lg:grid-cols-[1.05fr_1fr]">
 
-            {{-- Panneau institutionnel : texte en haut, photo animée en bandeau bas --}}
-            <aside class="relative hidden overflow-hidden bg-eneam-950 lg:flex lg:flex-col">
-                <div class="pointer-events-none absolute inset-0 bg-gradient-to-br from-eneam-950 via-eneam-900 to-eneam-800"></div>
+            {{-- Panneau institutionnel : photo plein cadre et contenu superposé --}}
+            <aside class="relative hidden overflow-hidden bg-slate-900 lg:flex lg:flex-col">
+                <img
+                    src="{{ asset('images/etudiants-uniforme.jpg') }}"
+                    alt=""
+                    aria-hidden="true"
+                    class="animate-eneam-kenburns absolute inset-0 h-full w-full object-cover object-[center_30%]"
+                >
+                <div class="pointer-events-none absolute inset-0 bg-slate-950/15"></div>
+                <div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/55 via-slate-950/15 to-slate-950/55"></div>
 
-                <div class="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-white/10 blur-2xl"></div>
-
-                <div class="relative px-10 py-10 xl:px-16">
+                <div class="relative z-10 px-10 py-10 xl:px-16">
                     <a href="/" class="inline-flex items-center gap-4">
                         <span class="flex h-16 w-20 items-center justify-center rounded-2xl bg-white p-2 shadow-lg shadow-eneam-950/30">
                             <img src="{{ asset('images/logo-eneam.png') }}" alt="Logo ENEAM" class="h-full w-full object-contain">
@@ -36,7 +41,7 @@
                     </a>
                 </div>
 
-                <div class="relative max-w-lg px-10 py-6 xl:px-16">
+                <div class="relative z-10 max-w-lg px-10 py-6 xl:px-16">
                     <p class="text-[11px] font-semibold uppercase tracking-[0.22em] text-eneam-200">École Nationale d'Économie Appliquée et Management</p>
                     <h1 class="mt-3 text-2xl font-semibold leading-[1.2] tracking-tight text-white">
                         Le patrimoine scientifique de l'ENEAM, accessible en quelques clics.
@@ -61,19 +66,8 @@
                     </ul>
                 </div>
 
-                {{-- Grande photo des étudiantes, animée comme le hero du site ENEAM --}}
-                <div class="relative mt-2 min-h-0 flex-1 overflow-hidden">
-                    <img
-                        src="{{ asset('images/etudiants-uniforme.jpg') }}"
-                        alt=""
-                        aria-hidden="true"
-                        class="animate-eneam-kenburns absolute inset-0 h-full w-full object-cover object-[center_30%]"
-                    >
-                    <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-eneam-950/80 via-transparent to-eneam-950/30"></div>
-                </div>
-
-                <div class="relative z-10 mt-auto border-t border-white/15 bg-eneam-950/95 px-10 py-6 text-xs text-eneam-200 xl:px-16">
-                    <p class="font-medium text-eneam-100">03 BP 1079 — Gbégamey, Cotonou, Bénin</p>
+                <div class="relative z-10 mt-auto border-t border-white/25 bg-slate-950/20 px-10 py-6 text-xs text-white/85 backdrop-blur-[2px] xl:px-16">
+                    <p class="font-medium text-white">03 BP 1079 — Gbégamey, Cotonou, Bénin</p>
                     <p class="mt-1">Bibliothèque numérique des mémoires · {{ date('Y') }}</p>
                 </div>
             </aside>
@@ -89,6 +83,16 @@
                             <span class="block text-sm font-semibold text-slate-900">Bibliothèque numérique</span>
                             <span class="block text-xs uppercase tracking-[0.16em] text-eneam-700">ENEAM</span>
                         </span>
+                    </div>
+
+                    <div class="relative mb-6 h-32 overflow-hidden rounded-2xl bg-slate-900 lg:hidden">
+                        <img
+                            src="{{ asset('images/etudiants-uniforme.jpg') }}"
+                            alt=""
+                            aria-hidden="true"
+                            class="h-full w-full object-cover object-[center_30%]"
+                        >
+                        <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-slate-950/60 to-transparent"></div>
                     </div>
 
                     <div class="rounded-2xl bg-white p-6 shadow-soft ring-1 ring-slate-200/80 sm:p-8">

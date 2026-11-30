@@ -42,6 +42,30 @@ class CatalogueFeaturesTest extends TestCase
             ->assertSeeInOrder(['Mémoire Alpha', 'Mémoire Bravo']);
     }
 
+    public function test_catalogue_search_matches_keywords_and_author(): void
+    {
+        $this->creerMemoire([
+            'titre' => 'Travail de recherche',
+            'mots_cles' => 'transformation numérique',
+            'auteur_nom' => 'Awa Hounkpe',
+        ]);
+        $this->creerMemoire([
+            'titre' => 'Étude des archives',
+            'mots_cles' => 'bibliothèque',
+            'auteur_nom' => 'Kossi Agossou',
+        ]);
+
+        $this->get('/catalogue?q=transformation')
+            ->assertOk()
+            ->assertSee('Travail de recherche')
+            ->assertDontSee('Étude des archives');
+
+        $this->get('/catalogue?q=Hounkpe')
+            ->assertOk()
+            ->assertSee('Travail de recherche')
+            ->assertDontSee('Étude des archives');
+    }
+
     public function test_authenticated_user_can_toggle_a_favorite(): void
     {
         $etudiant = User::factory()->create();

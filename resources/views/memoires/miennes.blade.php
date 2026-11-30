@@ -50,23 +50,71 @@
                             </div>
 
                             <form method="POST" action="{{ route('memoires.resoumettre', $memoire) }}"
-                                  enctype="multipart/form-data" class="mt-4 flex flex-wrap items-end gap-3">
+                                  enctype="multipart/form-data" class="mt-4 space-y-4">
                                 @csrf
-                                <div class="min-w-0 flex-1">
-                                    <label for="fichier-{{ $memoire->id }}" class="block text-xs font-semibold text-slate-700">
-                                        Envoyer le PDF corrigé
+                                @php($saisieEnCours = (int) old('memoire_id') === $memoire->id)
+                                <input type="hidden" name="memoire_id" value="{{ $memoire->id }}">
+
+                                <div>
+                                    <label for="titre-{{ $memoire->id }}" class="block text-xs font-semibold text-slate-700">
+                                        Titre corrigé
                                     </label>
-                                    <input id="fichier-{{ $memoire->id }}" name="fichier" type="file"
-                                           accept="application/pdf,.pdf" required
-                                           class="mt-1.5 block w-full rounded-xl border border-slate-300 bg-white text-sm text-slate-700 file:mr-4 file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-slate-700">
-                                    @error('fichier')
-                                        <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                                    <input id="titre-{{ $memoire->id }}" name="titre" type="text" required maxlength="255"
+                                           value="{{ $saisieEnCours ? old('titre') : $memoire->titre }}"
+                                           class="mt-1.5 block w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-eneam-600 focus:ring-eneam-600">
+                                    @error('titre')
+                                        @if ($saisieEnCours)
+                                            <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                                        @endif
                                     @enderror
                                 </div>
-                                <button type="submit"
-                                        class="rounded-xl bg-eneam-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-eneam-900">
-                                    Renvoyer
-                                </button>
+
+                                <div>
+                                    <label for="resume-{{ $memoire->id }}" class="block text-xs font-semibold text-slate-700">
+                                        Résumé corrigé
+                                    </label>
+                                    <textarea id="resume-{{ $memoire->id }}" name="resume" rows="3" maxlength="10000"
+                                              class="mt-1.5 block w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-eneam-600 focus:ring-eneam-600">{{ $saisieEnCours ? old('resume') : $memoire->resume }}</textarea>
+                                    @error('resume')
+                                        @if ($saisieEnCours)
+                                            <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                                        @endif
+                                    @enderror
+                                </div>
+
+                                <div>
+                                    <label for="mots_cles-{{ $memoire->id }}" class="block text-xs font-semibold text-slate-700">
+                                        Mots-clés corrigés
+                                    </label>
+                                    <input id="mots_cles-{{ $memoire->id }}" name="mots_cles" type="text" maxlength="1000"
+                                           value="{{ $saisieEnCours ? old('mots_cles') : $memoire->mots_cles }}"
+                                           class="mt-1.5 block w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-eneam-600 focus:ring-eneam-600">
+                                    @error('mots_cles')
+                                        @if ($saisieEnCours)
+                                            <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                                        @endif
+                                    @enderror
+                                </div>
+
+                                <div class="flex flex-wrap items-end gap-3">
+                                    <div class="min-w-0 flex-1">
+                                        <label for="fichier-{{ $memoire->id }}" class="block text-xs font-semibold text-slate-700">
+                                            Envoyer le PDF corrigé
+                                        </label>
+                                        <input id="fichier-{{ $memoire->id }}" name="fichier" type="file"
+                                               accept="application/pdf,.pdf" required
+                                               class="mt-1.5 block w-full rounded-xl border border-slate-300 bg-white text-sm text-slate-700 file:mr-4 file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-slate-700">
+                                        @error('fichier')
+                                            @if ($saisieEnCours)
+                                                <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                                            @endif
+                                        @enderror
+                                    </div>
+                                    <button type="submit"
+                                            class="rounded-xl bg-eneam-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-eneam-900">
+                                        Renvoyer la version corrigée
+                                    </button>
+                                </div>
                             </form>
                         @elseif ($derniereValidation?->motif)
                             <p class="mt-3 rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-600">

@@ -64,6 +64,42 @@
             </div>
         </section>
 
+        <section class="rounded-2xl border border-amber-200 bg-amber-50/70 p-5">
+            <h2 class="text-sm font-semibold text-amber-950">Vérification des similitudes</h2>
+            <p class="mt-1 text-xs leading-relaxed text-amber-900/80">
+                Comparaison indicative avec les mémoires déjà validés. Une similitude n’est pas, à elle seule, une preuve de plagiat.
+            </p>
+
+            @if ($similitudes->isEmpty())
+                <p class="mt-4 text-sm text-slate-700">Aucun mémoire validé suffisamment proche n’a été trouvé dans les titres ou résumés.</p>
+            @else
+                <ul class="mt-4 space-y-3">
+                    @foreach ($similitudes as $similitude)
+                        <li class="rounded-xl border border-amber-200 bg-white p-4">
+                            <a href="{{ route('catalogue.show', $similitude['memoire']) }}"
+                               class="font-medium text-eneam-800 underline-offset-4 hover:underline">
+                                {{ $similitude['memoire']->titre }}
+                            </a>
+                            <p class="mt-1 text-xs text-slate-600">
+                                {{ $similitude['memoire']->auteur_nom ?? 'Auteur non renseigné' }}
+                                · {{ $similitude['memoire']->filiere?->nom ?? 'Filière inconnue' }}
+                                · {{ $similitude['memoire']->annee?->libelle ?? 'Année inconnue' }}
+                            </p>
+                            <p class="mt-2 text-xs font-medium text-slate-700">
+                                Proximité lexicale — titre : {{ $similitude['titre'] }} %
+                                · résumé : {{ $similitude['resume'] }} %
+                            </p>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+            <p class="mt-3 text-xs text-slate-600">
+                Le validateur examine les résultats et décide de valider, demander une correction ou rejeter le dépôt avec un motif.
+                Pour permettre à l’étudiant de modifier son titre ou son résumé et de renvoyer son PDF, choisissez « Demander une correction ».
+                « Rejeter » clôt le dépôt.
+            </p>
+        </section>
+
         @if ($memoire->validations->isNotEmpty())
             <section class="rounded-2xl bg-white p-5 shadow-soft ring-1 ring-slate-200/70">
                 <h2 class="text-sm font-semibold text-slate-900">Historique des décisions</h2>

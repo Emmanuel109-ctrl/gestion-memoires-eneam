@@ -24,6 +24,7 @@ class HomePageTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee('images/etudiants-uniforme.jpg')
+            ->assertSee('2+')
             ->assertViewHas('nbAuteurs', 4);
     }
 }
